@@ -151,3 +151,7 @@
   systemd_service:
     name: systemd-journald
     state: restarted
+
+- name: sysctl --system
+  command: sysctl --system
+  changed_when: true
