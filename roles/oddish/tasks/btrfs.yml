@@ -1,13 +1,16 @@
 - name: setup subvolid=5 btrfs mounts for each drive
   vars:
     devices:
-      - nvme0n1p2
-      - sda1
-      - sdb2
+      - src: UUID=65e5a587-c983-4a1c-8b81-b3c34d163c7e
+        dest: /dev/nvme0n1p2
+      - src: UUID=6924186a-7489-4b1d-b0da-922b3b83aa06
+        dest: /dev/sda1
+      - src: UUID=2a616d07-eafa-40aa-9317-f5033df07381
+        dest: /dev/sdb2
   block:
     - name: setup directory
       file:
-        path: "/mnt/{{ item }}"
+        path: "{{ item.dest }}"
         state: directory
         owner: root
         group: root
@@ -15,12 +18,12 @@
       loop: "{{ devices }}"
     - name: setup mount
       ansible.posix.mount:
-        src: "/dev/{{ item }}"
-        path: "/mnt/{{ item }}"
+        src: "{{ item.src }}"
+        path: "{{ item.dest }}"
         fstype: btrfs
         state: mounted
         opts: defaults,subvolid=5
-      loop: "{{ devices }}"
+      loop: "{{ btrfs_mounts }}"
 
 - name: check mounts
   command: mount
