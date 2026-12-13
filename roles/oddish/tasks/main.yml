@@ -59,6 +59,7 @@
       - git-lfs
       - systemd-container # machinectl
       - build-essential
+      - nvme-cli
 
 - name: remove junk from MOTD
   file:
