@@ -4,6 +4,12 @@ Description=immich pod
 [Pod]
 PodName=immich
 PublishPort=2283:2283
+{% for _uidmap in uidmap %}
+PodmanArgs=--uidmap {{ _uidmap }}
+{% endfor %}
+{% for _gidmap in gidmap %}
+PodmanArgs=--gidmap {{ _gidmap }}
+{% endfor %}
 
 [Install]
 WantedBy=default.target

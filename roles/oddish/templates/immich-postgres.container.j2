@@ -12,12 +12,6 @@ Environment="POSTGRES_DB=immich"
 Environment="POSTGRES_INITDB_ARGS=--data-checksums"
 Volume=/mnt/ssd/immich/postgres:/var/lib/postgresql/data
 ShmSize=128mb
-{% for _uidmap in uidmap %}
-UIDMap={{ _uidmap }}
-{% endfor %}
-{% for _gidmap in gidmap %}
-GIDMap={{ _gidmap }}
-{% endfor %}
 
 [Install]
 WantedBy=default.target

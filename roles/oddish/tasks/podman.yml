@@ -28,8 +28,8 @@
 - name: overwrite /etc/subuid, /etc/subgid
   unity.copy_multi_diff.copy:
     content: |
-      {% for podman_container in podman_containers %}
-      {{ podman_container.user }}:{{ 1000000 + 100000 * loop.index0 }}:65536
+      {% for user in ((podman_containers + podman_pods) | map(attribute='user')) %}
+      {{ user }}:{{ 1000000 + 100000 * loop.index0 }}:65536
       {% endfor %}
     dest: "{{ item }}"
     owner: root
@@ -63,11 +63,43 @@
   loop_control: { label: "{{ item.name }}" }
   vars:
     uid_number: "{{ getent_passwd[item.user][1] }}"
+    uidmap:
+      - "0:0:1"
+      - "1:{{ 1 + 65536 * item.index }}:65535"
+    gidmap: "{{ uidmap }}"
   notify: |
     {% set output = [] %}
-    {% for podman_pod in (podman_pods | rejectattr('defunct', 'defined')) %}
+    {% for podman_pod in podman_pods %}
     {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ daemon-reload') %}
-    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ restart ' ~ podman_pod.name ~ '.pod') %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ restart ' ~ podman_pod.name ~ '-pod') %}
+    {% endfor %}
+    {{ output }}
+
+- name: install pod container unit file
+  unity.template_multi_diff.template:
+    src: "{{ item.name }}.container.j2"
+    dest: "/etc/containers/systemd/users/{{ uid_number }}/{{ item.name }}.container"
+    owner: "{{ item.user }}"
+    group: "{{ item.user }}"
+    mode: "0644"
+  loop: |
+    {% set output = [] %}
+    {% for podman_pod in podman_pods %}
+    {% for container in podman_pod.containers %}
+    {% set _ = output.append({'name': container, 'pod': podman_pod.name, 'user': podman_pod.user}) %}
+    {% endfor %}
+    {% endfor %}
+    {{ output }}
+  loop_control: { label: "{{ item.pod }}:{{ item.name }}" }
+  vars:
+    # prometheus polls every 15 seconds, if restart too quickly, failure will go un-noticed
+    restart_sec: 30
+    uid_number: "{{ getent_passwd[item.user][1] }}"
+  notify: |
+    {% set output = [] %}
+    {% for podman_pod in podman_pods %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ daemon-reload') %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ restart ' ~ podman_pod.name ~ '-pod') %}
     {% endfor %}
     {{ output }}
 

@@ -16,12 +16,6 @@ Environment="DB_PASSWORD={{ immich_db_password }}"
 Environment="DB_DATABASE_NAME=immich"
 Volume=/mnt/ssd/immich/library:/data
 Volume=/etc/localtime:/etc/localtime:ro
-{% for _uidmap in uidmap %}
-UIDMap={{ _uidmap }}
-{% endfor %}
-{% for _gidmap in gidmap %}
-GIDMap={{ _gidmap }}
-{% endfor %}
 
 [Install]
 WantedBy=default.target

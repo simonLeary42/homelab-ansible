@@ -7,12 +7,6 @@ Image=ghcr.io/immich-app/immich-machine-learning:{{ immich_machine_learning_vers
 Pod=immich.pod
 Environment=MACHINE_LEARNING_MODEL_REVISION="v2"
 Volume=immich-model-cache:/cache
-{% for _uidmap in uidmap %}
-UIDMap={{ _uidmap }}
-{% endfor %}
-{% for _gidmap in gidmap %}
-GIDMap={{ _gidmap }}
-{% endfor %}
 
 [Install]
 WantedBy=default.target
