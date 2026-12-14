@@ -1,7 +1,7 @@
 # global:
 #   # The smarthost and SMTP sender used for mail notifications.
 #   smtp_smarthost: 'localhost:25'
-#   smtp_from: 'alertmanager@{{ domain }}'
+#   smtp_from: 'alertmanager@{{ ansible_fqdn }}'
 #   smtp_auth_username: 'alertmanager'
 #   smtp_auth_password: 'password'
 
@@ -13,10 +13,18 @@ route:
   group_by: [...]
   group_wait: 30s
   group_interval: 5m
-  repeat_interval: 3h
+  # repeat_interval: 3h
+  repeat_interval: 24h
   receiver: webhook_receiver
   # child routes
-  routes: []
+  routes:
+    # disable the normal "service crashed" alert in favor of my custom "service failed" alert
+    - matchers: [alertname="HostSystemdServiceCrashed"]
+      receiver: "null"
+    - matchers: [alertname="HostContextSwitching"]
+      receiver: "null"
+    - matchers: [alertname="HostUnusualDiskWriteRate"]
+      receiver: "null"
 
 # inhibit_rules:
 #   - source_matchers: [severity="critical"]
@@ -29,6 +37,11 @@ route:
 #     equal: [alertname, cluster, service]
 
 receivers:
+- name: "null"
 - name: webhook_receiver
   webhook_configs:
   - url: "{{ alertmanager_webhook }}"
+    http_config:
+      basic_auth:
+        username: ntfyadmin
+        password: "{{ ntfy_admin_password }}"

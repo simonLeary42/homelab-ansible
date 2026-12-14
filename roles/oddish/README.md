@@ -3,27 +3,11 @@
 Monolithic home server, named after the pokemon.
 
 Services exposed:
-* gitea
-* matrix-synapse
-
-Configured internally:
-* apt sources
-* snapd is removed
-* certbot
-* dynamic DNS
-* wireguard
-* matrix-hookshot
-* apache2 (proxy for matrix-synapse)
-* podman, UID namespaces
-* prometheus
-* prometheus node exporter
-* prometheus alert manager
-* grafana
-
-TODO:
-* NFS mount from bunker
-* disk snapshots
-* backups to bunker
+* minecraft (port 25565)
+* prometheus (port 9090)
+* prometheus alertmanager (port 9093)
+* grafana (port 3000)
+* ntfy (port 9000)
 
 ## usage
 
@@ -34,16 +18,60 @@ At time of writing, all role variables are defined inside the role, and nothing 
 ### tags
 
 * `alertmanager`
-* `apache`
-* `certbot`
-* `gitea`
-* `hookshot`
+* `artifacts`
+* `btrfs`
+* `minecraft`
+* `network`
 * `node_exporter`
 * `nosnapd`
+* `ntfy`
 * `podman`
 * `prometheus`
-* `synapse`
-* `wireguard`
+* `ssh`
+* `tailscale`
+* `grype`
+* `rustup`
+* `scutiger`
+<!-- * `wireguard` -->
+
+## manual wifi setup
+
+It would be easiest to use ethernet for provisioning.
+If that is not desired, you can get a fresh ubuntu install connected to wifi by editing `/etc/netplan/` and starting/restarting the `wpa_supplicant` service.
+See the `netplan` config file for an example.
+
+## manual filesystem setup
+
+This role expects that btrfs subvolumes have already been created:
+* `@` mounted at `/`
+* `@home` mounted at `/home`
+
+At time of writing, the default ubuntu server installer does not create btrfs subvolumes.
+After formatting the rootfs as btrfs, you have to create the new subvolumes, copy all files from the root subvolume, modify `/etc/fstab`, potentially modify grub, and reboot.
+
+This role also expects that there is no active swap file on the `@` subvolume.
+This can be done by disabling swap or creating a `@swap` subvolume and configuring the system to use that instead of `/swap.img`.
+Helpful guide on creating a new swap file: https://askubuntu.com/a/1206161
+
+## manual prometheus settup
+
+* TODO user creation
+* TODO import node_exporter rules
+
+## manual grafana setup
+
+* TODO import dashboard "node exporter full"
+
+## manual tailscale setup
+
+* on initial installation, you have to login and connect oddish to the tailnet
+* assumes that the tailnet domain name is in the `{{ domain }}` variable
+* tailscale services need to be set up:
+    * `ntfy` 9000
+    * `prometheus` 9090
+    * `grafana` 3000
+    * `alertmanager` 9093
+    * `tailscale serve --service=svc:SERVICE_NAME_HERE --https=443 http://localhost:PORT_NUMBER_HERE`
 
 ## podman containers
 
@@ -65,21 +93,31 @@ sudo -u hookshot XDG_RUNTIME_DIR=/run/user/995 /usr/lib/systemd/system-generator
 To manage a user service as root:
 
 ```shell
-systemctl --user -M CONTAINER_USER@ status CONTAINER_NAME
 systemctl --user -M CONTAINER_USER@ start CONTAINER_NAME
 systemctl --user -M CONTAINER_USER@ stop CONTAINER_NAME
 systemctl --user -M CONTAINER_USER@ restart CONTAINER_NAME
+sudo -u CONTAINER_USER XDG_RUNTIME_DIR=/run/user/CONTAINER_USER_UID_NUMBER systemctl status CONTAINER_NAME
+```
+
+The helper script `su-systemctl` is provided, and can be used like this:
+
+```shell
+su-systemctl CONTAINER_USER start CONTAINER_NAME
+su-systemctl CONTAINER_USER stop CONTAINER_NAME
+su-systemctl CONTAINER_USER restart CONTAINER_NAME
+su-systemctl CONTAINER_USER status CONTAINER_NAME
 ```
 
 Podman sends the stdout/stderr from all containers to the journal by default.
 You can view a container's output with `journalctl -e | grep CONTAINER_NAME` or `journalctl -f | grep CONTAINER_NAME`.
+Pipe to `batcat -l syslog` for colors.
 
 ### podman rootless UID mapping
 
 https://docs.podman.io/en/latest/markdown/podman-run.1.html#uidmap-flags-container-uid-from-uid-amount
 
 Each podman container is assigned a subordinate UIDnumber and GIDnumber namespace of size 65536.
-Each podman container should make use of the `{{ uidmap }}` and `{{ gidmap }}` variables.
+Each podman container should make use of the `{{ uidmap }}`, `{{ gidmap }}`, and `{{ restart_sec }}` variables.
 See `matrix-hookshot.container.j2` for an example.
 
 podman automatically builds its uid_map based on `/etc/subuid` before the `--uidmap` argument takes effect.
@@ -115,3 +153,14 @@ Change: 2026-08-16 19:55:17.730563332 +0000
 I get the exact `podman` command from `systemctl status`, and I modify it to remove the `-d` argument and change the entrypoint to `stat` the config file instead.
 I can then confirm that the config file is owned as `root` inside the container.
 The fix for this particular problem was to make sure the container ran as its fake `root` user.
+
+### monitoring podman containers
+
+I have alerts set up with `node_exporter` for regular systemd services.
+These alerts do have one big flaw: they check for `state=failed`, but when a service is configured to restart automatically, they never actually reach `state=failed` unless they restart and die 5 times in rapid succession.
+
+`node_exporter` does not work out of the box for rootless podman systemd containers since those have to be in the `--user` scope (see above).
+`prometheus-podman-exporter` doesn't produce metrics which are useful to me, and can only represent user-scope services for one user.
+`systemd_exporter` has the same problem as `node_exporter` explained above, and can only represent user-scope services for one user.
+Being limited to one user is not a complete dealbreaker, I could launch a `systemd_exporter` for every single user using different port numbers and configure prometheus to scrape them all, but I hate adding unnecessary moving parts.
+Instead, I build my own exporter: a quick-and-dirty python `http.server` that runs as each podman user on port `9000 + uid` and gathers service info using `systemctl --user show`.

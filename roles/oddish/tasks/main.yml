@@ -2,6 +2,16 @@
   include_vars: secrets.yml
   tags: [always]
 
+# needed for podman
+# needed for prometheus because the user service exporter uses the uidnumber in the port number
+- name: getent passwd
+  getent: { database: passwd }
+  tags: [always]
+
+- name: ssh
+  import_tasks: ssh.yml
+  tags: [ssh]
+
 - name: nosnapd
   import_tasks: nosnapd.yml
   tags: nosnapd
@@ -26,16 +36,29 @@
       - wpasupplicant # required for wifi
       - net-tools
       - python-is-python3
+      - python3-venv
       - jc
       - bat
-      - firefox # gecko selenium webdriver for apartment bot
+      # - firefox # gecko selenium webdriver for apartment bot
       - iotop
       - iftop
+      - btop
       - wavemon # top-like tool for wifi
       - nfs-common
       - podman
       - uidmap # used with podman
       - ncdu
+      - tree
+      - btrbk
+      - netcat-openbsd
+      - direnv
+      - emacs-nox
+      - bfs
+      - fzf
+      - git-delta
+      - git-lfs
+      - systemd-container # machinectl
+      - build-essential
 
 - name: remove junk from MOTD
   file:
@@ -64,42 +87,13 @@
   import_tasks: network.yml
   tags: [network]
 
-- name: certbot
-  import_tasks: certbot.yml
-  tags: [certbot]
+# - name: wireguard
+#   import_tasks: wireguard.yml
+#   tags: [wireguard]
 
-- name: DDNS
-  unity.copy_multi_diff.copy:
-    content: |
-      */5 * * * * root echo url="https://www.duckdns.org/update?domains={{ duckdns_domain }}&token={{ duckdns_token }}" | curl -k -o /var/log/ddns.log -K -
-    dest: /etc/cron.d/duckdns
-    owner: root
-    group: root
-    mode: "0600"
-
-- name: gitea
-  import_tasks: gitea.yml
-  tags: [gitea]
-
-- name: wireguard
-  import_tasks: wireguard.yml
-  tags: [wireguard]
-
-- name: bnkr_nfs
-  import_tasks: bnkr_nfs.yml
-  tags: [bnkr_nfs]
-
-- name: synapse
-  import_tasks: synapse.yml
-  tags: [synapse]
-
-- name: apache
-  import_tasks: apache.yml
-  tags: [apache]
-
-- name: hookshot
-  import_tasks: hookshot.yml
-  tags: [hookshot]
+# - name: bnkr_nfs
+#   import_tasks: bnkr_nfs.yml
+#   tags: [bnkr_nfs]
 
 - name: prometheus
   import_tasks: prometheus.yml
@@ -124,3 +118,61 @@
 - name: tailscale
   import_tasks: tailscale.yml
   tags: [tailscale]
+
+- name: btrfs
+  import_tasks: btrfs.yml
+  tags: [btrfs]
+
+- name: minecraft
+  import_tasks: minecraft.yml
+  tags: [minecraft]
+
+- name: install custom rsyslog rules
+  copy:
+    content: |
+      if $programname == 'minecraft-matt' then /var/log/minecraft-matt
+      & stop
+    dest: /etc/rsyslog.d/custom.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: systemctl restart rsyslog
+
+- name: setup /etc/systemd/journald.conf.d
+  file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: install journald size limit
+  copy:
+    content: |
+      [Journal]
+      SystemMaxUse=1G
+    dest: /etc/systemd/journald.conf.d/size.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: systemctl restart systemd-journald
+
+- name: artifacts
+  import_tasks: artifacts.yml
+  tags: [artifacts]
+
+- name: ntfy
+  import_tasks: ntfy.yml
+  tags: [ntfy]
+
+- name: grype
+  import_tasks: grype.yml
+  tags: [grype]
+
+- name: rustup
+  import_tasks: rustup.yml
+  tags: [rustup]
+
+- name: scutiger
+  import_tasks: scutiger.yml
+  tags: [scutiger]

@@ -1,9 +1,24 @@
-node_exporter_version: 1.12.1
-# NOTE: each user needs to have their own handlers added to handlers/main.yml
-# NOTE: each container needs to have its own handler added to handlers/main.yml
-# NOTE: `index` must be incremented if there are multiple containers for the same user
-# TODO: if an ID range is no longer going to be used, allow a `null`/`omit` value as placeholder
-#       to prevent another container from using those IDs
+node_exporter_version: 1.13.1
+node_exporter_checksum: sha256:5c00c5234f1ee45900b25539a5a0ab82146a098c15c16a4ec3bc855b597a6477
+prometheus_version: v3.16.0-distroless@sha256:3648dd2c71a036e906258ab15264303c4ce79a123ea970ce1425b8cb7ffaa36e
+alertmanager_version: v0.35.1-distroless@sha256:b7be77f165f7450e44d07c55a6faa1f302564eecfb9142d2827ec5716b78454c
+ntfy_version: v2.38.3@sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51
+grafana_version: 13.3.2-distroless@sha256:d9425e704fa9dff189966b827fbc9b63befc5b443999c7b82193f1b1a73c74f7
+grype_version: 0.122.1
+grype_checksum: sha256:f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+rust_version: 1.99.1
+rust_installer_checksum: sha256:aded4e6c1d580415e7b594a3080d8e23e9cbe06f159f97e300aa6875211f71bf
+scutiger_version: 614a4f01cfbe6aafa355ca92ed6d1581b5cfc088
+grype_files:
+  - /usr/local/bin/node_exporter
+  - /usr/local/bin/grype
+grype_dirs:
+  - /home/simon/opt/scutiger
+# * each user needs to have their own handlers added to handlers/main.yml
+# * each container needs to have its own handler added to handlers/main.yml
+# * the order must not be changed!
+# * `index` must be incremented if there are multiple containers for the same user
+# * `defunct` can be defined (arbitrary value) to keep the subuid/subgid ranges but ignore all else
 podman_containers:
   - user: simon
     name: hello
@@ -11,12 +26,14 @@ podman_containers:
   - user: hookshot
     name: matrix-hookshot
     index: 0
+    defunct: true
   - user: simon
     name: hello2
     index: 1
   - user: synapse
     name: matrix-synapse
     index: 0
+    defunct: true
   - user: prometheus
     name: prometheus
     index: 0
@@ -26,4 +43,7 @@ podman_containers:
     requires_dockerhub_login: true
   - user: alertmanager
     name: alertmanager
+    index: 0
+  - user: ntfy
+    name: ntfy
     index: 0

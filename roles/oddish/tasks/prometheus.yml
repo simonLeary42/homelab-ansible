@@ -3,17 +3,15 @@
     name: prometheus
     system: true
 
-- name: prometheus user (parity with `simon-prometheus` user on BNKR-NAS)
+- name: prometheus user
   user:
     name: prometheus
     home: /home/prometheus
     password_lock: true
     group: prometheus
-    groups: ["{{ bnkr_nas_simon_shared_folder_access_group_gid_number }}"]
     comment: prometheus
     shell: /bin/bash
     system: true
-    uid: "{{ bnkr_nas_simon_prometheus_user_uid_number }}"
     state: present
 
 - name: setup /etc/prometheus/
@@ -40,6 +38,17 @@
     owner: prometheus
     group: prometheus
     mode: "0644"
+    checksum: sha256:ba4592325572caf4c3962c448f6e8ae98b631e230228f6421c68d5fb4d6899d5
+  notify: systemctl --user -M prometheus@ restart prometheus
+
+- name: install /etc/prometheus/custom_alerts.yml
+  copy:
+    src: custom_alerts.yml
+    dest: /etc/prometheus/custom_alerts.yml
+    owner: prometheus
+    group: prometheus
+    mode: "0644"
+  notify: systemctl --user -M prometheus@ restart prometheus
 
 - name: setup /var/lib/prometheus/
   unity.file_multi_diff.file:
