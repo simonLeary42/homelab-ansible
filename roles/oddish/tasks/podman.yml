@@ -86,7 +86,7 @@
     {% for __result in _result.results %}
     {% if __result.changed %}
     {% set _ = output.append('systemctl --user -M ' ~ __result.item.user ~ '@ daemon-reload') %}
-    {% set _ = output.append('systemctl --user -M ' ~ __result.item.user ~ '@ restart ' ~ podman_container.name) %}
+    {% set _ = output.append('systemctl --user -M ' ~ __result.item.user ~ '@ restart ' ~ __result.item.name) %}
     {% endif %}
     {% endfor %}
     {{ output }}
