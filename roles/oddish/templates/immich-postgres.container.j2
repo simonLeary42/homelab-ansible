@@ -1,0 +1,27 @@
+[Unit]
+Description=immich postgres
+RequiresMountsFor=/mnt/ssd
+
+[Container]
+ContainerName=immich_postgres
+Image=ghcr.io/immich-app/postgres:{{ immich_postgres_version }}
+Pod=immich.pod
+Environment="POSTGRES_PASSWORD={{ immich_db_password }}"
+Environment="POSTGRES_USER=postgres"
+Environment="POSTGRES_DB=immich"
+Environment="POSTGRES_INITDB_ARGS=--data-checksums"
+Volume=/mnt/ssd/immich/postgres:/var/lib/postgresql/data
+ShmSize=128mb
+{% for _uidmap in uidmap %}
+UIDMap={{ _uidmap }}
+{% endfor %}
+{% for _gidmap in gidmap %}
+GIDMap={{ _gidmap }}
+{% endfor %}
+
+[Install]
+WantedBy=default.target
+
+[Service]
+Restart=on-failure
+RestartSec={{ restart_sec }}

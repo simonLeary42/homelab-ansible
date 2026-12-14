@@ -1,0 +1,26 @@
+- name: immich group
+  group:
+    name: immich
+    system: true
+
+- name: immich user
+  user:
+    name: immich
+    home: /home/immich
+    password_lock: true
+    group: immich
+    shell: /bin/bash
+    system: true
+    state: present
+
+- name: mkdir
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: immich
+    group: immich
+    mode: "0755"
+  loop:
+    - /mnt/ssd/immich
+    - /mnt/ssd/immich/library
+    - /mnt/ssd/immich/postgres

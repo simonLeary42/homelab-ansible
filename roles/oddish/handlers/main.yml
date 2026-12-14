@@ -26,6 +26,10 @@
   command: systemctl --user -M ntfy@ daemon-reload
   changed_when: true
 
+- name: systemctl --user -M immich@ daemon-reload
+  command: systemctl --user -M immich@ daemon-reload
+  changed_when: true
+
 - name: systemctl restart node_exporter
   systemd_service:
     name: node_exporter
@@ -78,6 +82,12 @@
   become: true
   become_user: ntfy
 
+- name: sudo -u immich podman system migrate
+  command: podman system migrate
+  changed_when: true
+  become: true
+  become_user: immich
+
 - name: systemctl --user -M simon@ restart hello
   command: systemctl --user -M simon@ restart hello
   changed_when: true
@@ -100,6 +110,26 @@
 
 - name: systemctl --user -M ntfy@ restart ntfy
   command: systemctl --user -M ntfy@ restart ntfy
+  changed_when: true
+
+- name: systemctl --user -M immich@ restart immich-server
+  command: systemctl --user -M immich@ restart immich-server
+  changed_when: true
+
+- name: systemctl --user -M immich@ restart immich-redis
+  command: systemctl --user -M immich@ restart immich-redis
+  changed_when: true
+
+- name: systemctl --user -M immich@ restart immich-postgres
+  command: systemctl --user -M immich@ restart immich-postgres
+  changed_when: true
+
+- name: systemctl --user -M immich@ restart immich-machine-learning
+  command: systemctl --user -M immich@ restart immich-machine-learning
+  changed_when: true
+
+- name: systemctl --user -M immich@ restart immich-pod
+  command: systemctl --user -M immich@ restart immich-pod
   changed_when: true
 
 - name: systemctl restart tailscaled
@@ -134,6 +164,12 @@
 - name: systemctl restart systemd_user_service_exporter-ntfy
   systemd_service:
     name: systemd_user_service_exporter-ntfy
+    state: restarted
+    daemon_reload: true
+
+- name: systemctl restart systemd_user_service_exporter-immich
+  systemd_service:
+    name: systemd_user_service_exporter-immich
     state: restarted
     daemon_reload: true
 

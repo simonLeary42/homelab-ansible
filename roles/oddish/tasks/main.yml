@@ -104,6 +104,10 @@
   import_tasks: alertmanager.yml
   tags: [alertmanager]
 
+- name: immich
+  import_tasks: immich.yml
+  tags: [immich]
+
 - name: podman
   import_tasks: podman.yml
   tags: [podman]

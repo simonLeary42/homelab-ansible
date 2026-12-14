@@ -52,6 +52,25 @@
   vars:
     uid_number: "{{ getent_passwd[item.user][1] }}"
 
+- name: install pod unit file
+  unity.template_multi_diff.template:
+    src: "{{ item.name }}.pod.j2"
+    dest: "/etc/containers/systemd/users/{{ uid_number }}/{{ item.name }}.pod"
+    owner: "{{ item.user }}"
+    group: "{{ item.user }}"
+    mode: "0644"
+  loop: "{{ podman_pods }}"
+  loop_control: { label: "{{ item.name }}" }
+  vars:
+    uid_number: "{{ getent_passwd[item.user][1] }}"
+  notify: |
+    {% set output = [] %}
+    {% for podman_pod in (podman_pods | rejectattr('defunct', 'defined')) %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ daemon-reload') %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_pod.user ~ '@ restart ' ~ podman_pod.name ~ '.pod') %}
+    {% endfor %}
+    {{ output }}
+
 - name: install container unit file
   unity.template_multi_diff.template:
     src: "{{ item.name }}.container.j2"
@@ -77,7 +96,7 @@
     {% set output = [] %}
     {% for podman_container in (podman_containers | rejectattr('defunct', 'defined')) %}
     {% set _ = output.append('systemctl --user -M ' ~ podman_container.user ~ '@ daemon-reload') %}
-    {% set _ = output.append('systemctl --user -M ' ~ podman_container.user ~ '@ restart ' ~ podman_container.name) %}
+    {% set _ = output.append('systemctl --user -M ' ~ podman_container.user ~ '@ restart ' ~ podman_container.name ~ '.container') %}
     {% endfor %}
     {{ output }}
 

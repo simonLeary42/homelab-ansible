@@ -9,11 +9,18 @@ grype_checksum: sha256:f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c5050
 rust_version: 1.99.1
 rust_installer_checksum: sha256:aded4e6c1d580415e7b594a3080d8e23e9cbe06f159f97e300aa6875211f71bf
 scutiger_version: 614a4f01cfbe6aafa355ca92ed6d1581b5cfc088
+immich_redis_valkey_version: 9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+immich_postgres_version: 14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+immich_server_version: v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+immich_machine_learning_version: v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91
 grype_files:
   - /usr/local/bin/node_exporter
   - /usr/local/bin/grype
 grype_dirs:
   - /home/simon/opt/scutiger
+podman_pods:
+  - name: immich
+    user: immich
 # * each user needs to have their own handlers added to handlers/main.yml
 # * each container needs to have its own handler added to handlers/main.yml
 # * the order must not be changed!
@@ -47,3 +54,15 @@ podman_containers:
   - user: ntfy
     name: ntfy
     index: 0
+  - name: immich-server
+    user: immich
+    index: 0
+  - name: immich-redis
+    user: immich
+    index: 1
+  - name: immich-postgres
+    user: immich
+    index: 2
+  - name: immich-machine-learning
+    user: immich
+    index: 3

@@ -3,6 +3,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -27,7 +29,16 @@ CONTAINER_IMAGES = {
     "alertmanager_version": ("ghcr.io", "prometheus/alertmanager-linux-amd64"),
     "ntfy_version": ("docker.io", "binwiederhier/ntfy"),
     "grafana_version": ("docker.io", "grafana/grafana"),
+    "immich_redis_valkey_version": ("docker.io", "valkey/valkey"),
+    "immich_postgres_version": ("ghcr.io", "immich-app/postgres"),
 }
+
+RELEASE_TAGGED_IMAGES = {
+    "immich_server_version": ("immich-app/immich", "ghcr.io", "immich-app/immich-server"),
+    "immich_machine_learning_version": ("immich-app/immich", "ghcr.io", "immich-app/immich-machine-learning"),
+}
+
+DIGEST_VARS = CONTAINER_IMAGES.keys() | RELEASE_TAGGED_IMAGES.keys()
 
 REGISTRY_ENDPOINTS = {
     "docker.io": (
@@ -51,6 +62,7 @@ MANIFEST_ACCEPT = ", ".join(
 
 
 def request(url, headers=None, method="GET"):
+    print(url)
     all_headers = {"User-Agent": USER_AGENT}
     all_headers.update(headers or {})
     req = urllib.request.Request(url, headers=all_headers, method=method)
@@ -138,14 +150,14 @@ def manifest_digest(registry, repo, tag, headers):
 
 
 def tag_suffix(tag):
-    match = re.fullmatch(r"(?:v?\d+(?:\.\d+)+|main)(-.+)?", tag)
+    match = re.fullmatch(r"(?:v?\d+(?:\.\d+)*|main)(-.+)?", tag)
     if not match:
         return None
     return match.group(1) or ""
 
 
 def version_key(tag, suffix):
-    match = re.fullmatch(r"v?(\d+(?:\.\d+)+)" + re.escape(suffix), tag)
+    match = re.fullmatch(r"v?(\d+(?:\.\d+)*)" + re.escape(suffix), tag)
     if not match:
         return None
     return tuple(int(part) for part in match.group(1).split("."))
@@ -155,14 +167,51 @@ def latest_container_tag(registry, repo, pinned_tag, headers):
     suffix = tag_suffix(pinned_tag)
     if suffix is None:
         raise RuntimeError(f"cannot determine variant suffix of pinned tag {pinned_tag}")
+    pinned_key = version_key(pinned_tag, suffix)
+    if pinned_key is None:
+        raise RuntimeError(f"cannot parse version of pinned tag {pinned_tag}")
     candidates = []
     for tag in list_tags(registry, repo, headers):
         key = version_key(tag, suffix)
-        if key is not None:
+        if key is not None and key[0] == pinned_key[0]:
             candidates.append((key, tag))
     if not candidates:
-        raise RuntimeError(f"no tags matching suffix '{suffix}' found in {repo}")
+        raise RuntimeError(f"no tags matching suffix '{suffix}' and major version {pinned_key[0]} found in {repo}")
     return max(candidates)[1]
+
+
+def latest_release_tag(release_repo, pinned_tag):
+    pinned_key = version_key(pinned_tag, "")
+    if pinned_key is None:
+        raise RuntimeError(f"cannot parse version of pinned tag {pinned_tag}")
+    releases = get_json(
+        f"https://api.github.com/repos/{release_repo}/releases?per_page=100",
+        github_headers(),
+    )
+    candidates = []
+    for release in releases:
+        if release["draft"] or release["prerelease"]:
+            continue
+        key = version_key(release["tag_name"], "")
+        if key is not None and key[0] == pinned_key[0]:
+            candidates.append((key, release["tag_name"]))
+    if not candidates:
+        raise RuntimeError(f"no releases with major version {pinned_key[0]} found in {release_repo}")
+    return max(candidates)[1]
+
+
+def check_release_tagged_image(var, release_repo, registry, image_repo, pins):
+    pinned = pins.get(var, "")
+    pinned_tag = pinned.split("@", 1)[0]
+    latest_tag = latest_release_tag(release_repo, pinned_tag)
+    headers = registry_auth_headers(registry, image_repo)
+    digest = manifest_digest(registry, image_repo, latest_tag, headers)
+    return {
+        "var": var,
+        "current": pinned,
+        "latest": latest_tag,
+        "checksum": digest,
+    }
 
 
 def check_github(var, repo, asset_name_for, pins):
@@ -200,6 +249,9 @@ def main():
     ] + [
         (lambda var=var, registry=registry, repo=repo: check_container(var, registry, repo, pins))
         for var, (registry, repo) in CONTAINER_IMAGES.items()
+    ] + [
+        (lambda var=var, release_repo=release_repo, registry=registry, image_repo=image_repo: check_release_tagged_image(var, release_repo, registry, image_repo, pins))
+        for var, (release_repo, registry, image_repo) in RELEASE_TAGGED_IMAGES.items()
     ]
 
     for check in checks:
@@ -210,12 +262,12 @@ def main():
             print(f"error: {exc}", file=sys.stderr)
 
     for result in results:
-        if result["var"] in CONTAINER_IMAGES:
+        if result["var"] in DIGEST_VARS:
             latest_value = f"{result['latest']}@{result['checksum']}"
         else:
             latest_value = result["latest"]
         is_current = result["current"] == latest_value or (
-            result["var"] not in CONTAINER_IMAGES and result["current"] == result["latest"]
+            result["var"] not in DIGEST_VARS and result["current"] == result["latest"]
         )
         status = "up to date" if is_current else "UPDATE AVAILABLE"
         print(f"{result['var']}: {status}")
@@ -226,7 +278,7 @@ def main():
 
     print("Suggested values:")
     for result in results:
-        if result["var"] in CONTAINER_IMAGES:
+        if result["var"] in DIGEST_VARS:
             print(f"{result['var']}: {result['latest']}@{result['checksum']}")
         else:
             print(f"{result['var']}: {result['latest']}")
