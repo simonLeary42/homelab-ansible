@@ -25,6 +25,31 @@
         opts: defaults,subvolid=5
       loop: "{{ btrfs_mounts }}"
 
+- name: setup subvol=@snapshots btrfs mounts for nvme, ssd
+  vars:
+    btrfs_mounts:
+      - src: UUID=65e5a587-c983-4a1c-8b81-b3c34d163c7e
+        dest: /mnt/nvme-snapshots
+      - src: UUID=6924186a-7489-4b1d-b0da-922b3b83aa06
+        dest: /mnt/ssd-snapshots
+  block:
+    - name: setup directory
+      file:
+        path: "{{ item.dest }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ btrfs_mounts }}"
+    - name: setup mount
+      ansible.posix.mount:
+        src: "{{ item.src }}"
+        path: "{{ item.dest }}"
+        fstype: btrfs
+        state: mounted
+        opts: defaults,subvol=@snapshots
+      loop: "{{ btrfs_mounts }}"
+
 # TODO use mount_facts instead
 - name: check mounts
   command: mount
@@ -41,15 +66,15 @@
     msg: "one or more expected btrfs subvolumes are not mounted: {{ mounts_missing | to_json }}"
   vars:
     subvolumes:
-      "@": /
-      "@home": /home
-      "@swap": /swap
-      "@snapshots": /.snapshots
-    nvme_btrfs_mounts: "{{ mount.stdout | community.general.jc('mount') | selectattr('type', 'equalto', 'btrfs') | selectattr('filesystem', 'equalto', '/dev/nvme0n1p2') }}"
+      "@": / # nvme
+      "@home": /home # nvme
+      "@swap": /swap # nvme
+      "@immich-library": /var/lib/immich/library # ssd
+    btrfs_mounts: "{{ mount.stdout | community.general.jc('mount') | selectattr('type', 'equalto', 'btrfs') }}"
     mounts_missing: |-
       {%- set output = [] -%}
       {%- for subvol, mount_point in subvolumes.items() -%}
-      {%- if nvme_btrfs_mounts | selectattr('mount_point', 'equalto', mount_point) | selectattr('options', 'contains', 'subvol=/' + subvol) | length == 0 -%}
+      {%- if btrfs_mounts | selectattr('mount_point', 'equalto', mount_point) | selectattr('options', 'contains', 'subvol=/' + subvol) | length == 0 -%}
       {%- set _ = output.append([subvol, mount_point]) -%}
       {%- endif -%}
       {%- endfor -%}
@@ -68,20 +93,38 @@
     - /var/lib/prometheus
     - /var/lib/grafana
     - /var/lib/ntfy
+    - /var/lib/immich/postgres
     - /opt/minecraft/matt/world
+
+- name: setup btrbk target directories
+  file:
+    path: "/mnt/external/btrbk/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - root
+    - home
+    - immich-library
 
 - name: install /etc/btrbk.conf
   copy:
     content: |
-      snapshot_dir /.snapshots
       snapshot_preserve_min latest
       snapshot_preserve 1h 1d
       target_preserve 1d 1w 1m 1y
       target_preserve_min latest
-      subvolume /
-      target /mnt/external/btrbk/root
-      subvolume /home
-      target /mnt/external/btrbk/home
+      volume /mnt/nvme
+        snapshot_dir /mnt/nvme-snapshots
+        subvolume @
+          target /mnt/external/btrbk/root
+        subvolume @home
+          target /mnt/external/btrbk/home
+      volume /mnt/ssd
+        snapshot_dir /mnt/ssd-snapshots
+        subvolume @immich-library
+          target /mnt/external/btrbk/immich-library
     dest: /etc/btrbk.conf
     owner: root
     group: root

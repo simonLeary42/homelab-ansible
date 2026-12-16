@@ -21,6 +21,6 @@
     group: immich
     mode: "0755"
   loop:
-    - /mnt/ssd/immich
-    - /mnt/ssd/immich/library
-    - /mnt/ssd/immich/postgres
+    - /var/lib/immich
+    - /var/lib/immich/library
+    - /var/lib/immich/postgres
