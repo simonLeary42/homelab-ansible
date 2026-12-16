@@ -1,6 +1,6 @@
 [Unit]
 Description=immich postgres
-RequiresMountsFor=/var/lib/immmich/postgres
+RequiresMountsFor=/var/lib/immich/postgres
 
 [Container]
 ContainerName=immich_postgres
@@ -10,7 +10,7 @@ Environment="POSTGRES_PASSWORD={{ immich_db_password }}"
 Environment="POSTGRES_USER=postgres"
 Environment="POSTGRES_DB=immich"
 Environment="POSTGRES_INITDB_ARGS=--data-checksums"
-Volume=/var/lib/immmich/postgres:/var/lib/postgresql/data
+Volume=/var/lib/immich/postgres:/var/lib/postgresql/data
 ShmSize=128mb
 
 [Install]
