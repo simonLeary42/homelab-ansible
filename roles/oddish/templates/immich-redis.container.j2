@@ -2,7 +2,7 @@
 Description=immich redis
 
 [Container]
-ContainerName=immich_redis
+ContainerName=immich-redis
 Image=docker.io/valkey/valkey:{{ immich_redis_valkey_version }}
 Pod=immich.pod
 HealthCmd=sh -c "redis-cli ping | grep -q PONG || exit 1"

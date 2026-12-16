@@ -3,7 +3,7 @@ Description=immich postgres
 RequiresMountsFor=/var/lib/immich/postgres
 
 [Container]
-ContainerName=immich_postgres
+ContainerName=immich-postgres
 Image=ghcr.io/immich-app/postgres:{{ immich_postgres_version }}
 Pod=immich.pod
 Environment="POSTGRES_PASSWORD={{ immich_db_password }}"
