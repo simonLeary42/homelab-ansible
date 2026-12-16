@@ -137,7 +137,7 @@
   become: true
   become_user: "{{ item }}"
   changed_when: false
-  loop: "{{ podman_containers | rejectattr('defunct', 'defined') | map(attribute='user') | unique }}"
+  loop: "{{ podman_users }}"
   register: _result
   failed_when: (_result.rc != 0) or ((_result.stdout | trim) == "")
 
@@ -157,7 +157,7 @@
     scope: user
   become: true
   become_user: "{{ item }}"
-  loop: "{{ podman_containers | rejectattr('defunct', 'defined') | map(attribute='user') | unique }}"
+  loop: "{{ podman_users }}"
 
 - name: install su-systemctl helper script
   copy:
@@ -179,32 +179,48 @@
     owner: root
     group: root
     mode: "0755"
-  notify: "{{ podman_containers | rejectattr('defunct', 'defined') | map(attribute='user') | unique | map('regex_replace', '^(.*)$', 'systemctl restart systemd_user_service_exporter-\\1') }}"
+  notify: "{{ podman_users | map('regex_replace', '^(.*)$', 'systemctl restart systemd_user_service_exporter-\\1') }}"
 
 - name: install systemd_user_service_exporter-USERNAME_HERE.service
   copy:
     content: |
       [Unit]
-      Description=homemade python http server to display results of `systemctl --user show ...` for {{ item }}'s services
+      Description=homemade python http server to display results of `systemctl --user show ...` for {{ user }}'s services
       [Service]
       Type=simple
-      User={{ item }}
-      Environment=XDG_RUNTIME_DIR=/run/user/{{ getent_passwd[item][1] }}
-      ExecStart=/usr/local/sbin/systemd_user_service_exporter.py {{ _services | join(' ') }}
+      User={{ user }}
+      Environment=XDG_RUNTIME_DIR=/run/user/{{ getent_passwd[user][1] }}
+      ExecStart=/usr/local/sbin/systemd_user_service_exporter.py {{ containers | join(' ') }}
       Restart=on-failure
       [Install]
       WantedBy=multi-user.target
-    dest: /etc/systemd/system/systemd_user_service_exporter-{{ item }}.service
+    dest: /etc/systemd/system/systemd_user_service_exporter-{{ user }}.service
     owner: root
     group: root
     mode: "0644"
-  loop: "{{ podman_containers | rejectattr('defunct', 'defined') | map(attribute='user') | unique }}"
+  loop: "{{ podman_users }}"
+  loop_control:
+    loop_var: user
   vars:
-    _services: "{{ podman_containers | rejectattr('defunct', 'defined') | selectattr('user', 'equalto', item) | map(attribute='name') }}"
-  notify: "systemctl restart systemd_user_service_exporter-{{ item }}"
+    containers: |
+      {%- set output = [] -%}
+      {%- for podman_container in podman_containers -%}
+        {%- if (podman_container.defunct is not defined) and (podman_container.user == user) -%}
+          {%- set _ = output.append(podman_container.name) -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- for podman_pod in podman_pods -%}
+        {%- if podman_pod.user == user -%}
+          {%- for container_name in podman_pod.containers -%}
+            {%- set _ = output.append(container_name) -%}
+          {%- endfor -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ output }}
+  notify: "systemctl restart systemd_user_service_exporter-{{ user }}"
 
 - name: systemctl enable systemd_user_service_exporter-USERNAME_HERE
   systemd_service:
     name: "systemd_user_service_exporter-{{ item }}"
     enabled: true
-  loop: "{{ podman_containers | rejectattr('defunct', 'defined') | map(attribute='user') | unique }}"
+  loop: "{{ podman_users }}"

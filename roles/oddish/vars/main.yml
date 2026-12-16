@@ -60,3 +60,4 @@ podman_containers:
   - user: ntfy
     name: ntfy
     index: 0
+podman_users: "{{ ((podman_containers | rejectattr('defunct', 'defined')) + podman_pods) | map(attribute='user') | unique }}"
