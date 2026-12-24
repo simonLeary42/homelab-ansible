@@ -10,5 +10,5 @@ dependencies = [
     "ansible-lint>=26.6.0",
     "clustershell>=1.10.1",
     "jc>=1.25.7",
-    "pre-commit>=4.6.1",
+    "prek>=0.6.2",
 ]
