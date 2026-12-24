@@ -1,4 +1,4 @@
-name: pre-commit
+name: ci
 
 on:
   pull_request:
@@ -6,12 +6,12 @@ on:
     branches: [main]
 
 jobs:
-  pre-commit:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
         with: { submodules: true }
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
-      - run: |
-          echo foobar > secrets.pass
-          uv run pre-commit run --all-files
+      - run: echo foobar > secrets.pass
+      - run: uv run --locked prek --all-files
+      - run: uv run --locked ansible-lint .
