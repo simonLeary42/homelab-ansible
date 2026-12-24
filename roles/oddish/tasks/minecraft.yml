@@ -86,7 +86,7 @@
 
 - name: install aio-mc-rcon
   pip:
-    name: aio-mc-rcon
+    name: git+https://github.com/Iapetus-11/aio-mc-rcon@{{ aio_mc_rcon_version }}
     state: present
     virtualenv: /opt/minecraft/aio-mc-rcon/venv
   become: true
