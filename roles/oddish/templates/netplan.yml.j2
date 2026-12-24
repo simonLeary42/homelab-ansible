@@ -4,7 +4,7 @@ network:
       dhcp4: true
       dhcp6: false
       match:
-        macaddress: {{ ansible_enp1s0f0.macaddress }}
+        macaddress: {{ ansible_facts.enp1s0f0.macaddress }}
       set-name: enp1s0f0
   wifis:
     wlp2s0:

@@ -1,7 +1,7 @@
-instance_name = {{ ansible_fqdn }}
+instance_name = {{ ansible_facts.fqdn }}
 
 [server]
-domain = {{ ansible_fqdn }}
+domain = {{ ansible_facts.fqdn }}
 
 [analytics]
 reporting_enabled = false

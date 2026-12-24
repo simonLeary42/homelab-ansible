@@ -50,7 +50,7 @@
   loop: "{{ podman_containers | rejectattr('defunct', 'defined') }}"
   loop_control: { label: "{{ item.name }}" }
   vars:
-    uid_number: "{{ getent_passwd[item.user][1] }}"
+    uid_number: "{{ ansible_facts.getent_passwd[item.user][1] }}"
 
 - name: install pod unit file
   unity.template_multi_diff.template:
@@ -62,7 +62,7 @@
   loop: "{{ podman_pods }}"
   loop_control: { label: "{{ item.name }}" }
   vars:
-    uid_number: "{{ getent_passwd[item.user][1] }}"
+    uid_number: "{{ ansible_facts.getent_passwd[item.user][1] }}"
     uidmap:
       - "0:0:1"
       - "1:{{ 1 + 65536 * item.index }}:65535"
@@ -94,7 +94,7 @@
   vars:
     # prometheus polls every 15 seconds, if restart too quickly, failure will go un-noticed
     restart_sec: 30
-    uid_number: "{{ getent_passwd[item.user][1] }}"
+    uid_number: "{{ ansible_facts.getent_passwd[item.user][1] }}"
   notify: |
     {% set output = [] %}
     {% for podman_pod in podman_pods %}
@@ -115,7 +115,7 @@
   vars:
     # prometheus polls every 15 seconds, if restart too quickly, failure will go un-noticed
     restart_sec: 30
-    uid_number: "{{ getent_passwd[item.user][1] }}"
+    uid_number: "{{ ansible_facts.getent_passwd[item.user][1] }}"
     uidmap:
       # bidirectional real user <-> container root user
       # allow container root user to access files in a volume owned by the real user
@@ -189,7 +189,7 @@
       [Service]
       Type=simple
       User={{ user }}
-      Environment=XDG_RUNTIME_DIR=/run/user/{{ getent_passwd[user][1] }}
+      Environment=XDG_RUNTIME_DIR=/run/user/{{ ansible_facts.getent_passwd[user][1] }}
       ExecStart=/usr/local/sbin/systemd_user_service_exporter.py {{ containers | join(' ') }}
       Restart=on-failure
       [Install]

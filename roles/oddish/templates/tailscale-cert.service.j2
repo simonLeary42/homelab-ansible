@@ -8,7 +8,7 @@ Type=oneshot
 User=root
 Group=root
 WorkingDirectory=/etc/ssl/private/
-ExecStart=tailscale cert {{ ansible_fqdn }}
+ExecStart=tailscale cert {{ ansible_facts.fqdn }}
 
 [Install]
 WantedBy=multi-user.target

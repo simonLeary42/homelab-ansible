@@ -12,7 +12,7 @@ scrape_configs:
       - targets:
           - "localhost:9100"
 {% for user in podman_users %}
-          - "localhost:{{ 9000 + (getent_passwd[user][1] | int) }}"
+          - "localhost:{{ 9000 + (ansible_facts.getent_passwd[user][1] | int) }}"
 {% endfor %}
 
 alerting:

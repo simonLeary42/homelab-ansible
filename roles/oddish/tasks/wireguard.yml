@@ -12,7 +12,7 @@
 # - name: wg-quick up /etc/wireguard/wg0.conf
 #   command: wg-quick up /etc/wireguard/wg0.conf
 #   changed_when: true
-#   when: ansible_wg0 is not defined
+#   when: ansible_facts.wg0 is not defined
 #
 # - name: systemctl enable wg-quick@wg0
 #   systemd_service:
