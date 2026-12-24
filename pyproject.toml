@@ -6,8 +6,9 @@ readme = "README.md"
 requires-python = ">=3.12" # should match .pre-commit-config.yaml
 dependencies = [
     "ansible",
-    "ansible-core<2.20", # should match .pre-commit-config.yaml
+    "ansible-core>=2.19", # should match .pre-commit-config.yaml
     "ansible-lint>=26.6.0",
+    "ansible-static-lint>=0.8.0",
     "clustershell>=1.10.1",
     "jc>=1.25.7",
     "prek>=0.6.2",
