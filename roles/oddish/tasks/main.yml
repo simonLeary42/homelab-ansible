@@ -128,6 +128,10 @@
   import_tasks: btrfs.yml
   tags: [btrfs]
 
+- name: uv
+  import_tasks: uv.yml
+  tags: [uv]
+
 - name: minecraft
   import_tasks: minecraft.yml
   tags: [minecraft]

@@ -33,6 +33,7 @@ At time of writing, all role variables are defined inside the role, and nothing 
 * `rustup`
 * `scutiger`
 <!-- * `wireguard` -->
+* `uv`
 
 ## manual wifi setup
 

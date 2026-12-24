@@ -22,6 +22,10 @@ GITHUB_RELEASES = {
         "anchore/grype",
         lambda v: f"grype_{v}_linux_amd64.tar.gz",
     ),
+    "uv_version": (
+        "astral-sh/uv",
+        lambda v: "uv-x86_64-unknown-linux-gnu.tar.gz",
+    ),
 }
 
 CONTAINER_IMAGES = {
